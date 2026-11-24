@@ -9,12 +9,14 @@ namespace PedidosRestaurantes.Api.Controllers.Crud;
 
 // CRUD de ventas.EstadoPedido: un endpoint por cada stored procedure de Queries PA/SP_EstadoPedido.sql.
 // Son herramientas de administración: solo AdminPlataforma.
+// Se llama EstadosPedido (en plural) para no mezclarse en Swagger con EstadoPedidoController,
+// que es el de cambiar estado y cancelar pedidos.
 [Authorize(Roles = Roles.AdminPlataforma)]
 [ApiController]
 [Route("api/estadopedido")]
-public class EstadoPedidoController : CrudControllerBase
+public class EstadosPedidoController : CrudControllerBase
 {
-    public EstadoPedidoController(SqlExecutor db) : base(db) { }
+    public EstadosPedidoController(SqlExecutor db) : base(db) { }
 
     // ventas.sp_ObtenerEstadosPedido
     [HttpGet]
