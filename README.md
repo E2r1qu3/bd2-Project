@@ -7,7 +7,7 @@ Plataforma SaaS de pedidos para restaurantes sobre **SQL Server**. Cualquier res
 El proyecto tiene dos partes:
 
 - **Base de datos** (`PedidosRestaurantes`): 4 esquemas, 19 tablas, 104 stored procedures, transacciones explícitas, triggers, funciones, índices y seguridad por roles.
-- **API** (ASP.NET Core 8 + Dapper): expone los procedimientos por HTTP, con autenticación JWT y permisos por rol. Se prueba desde Swagger.
+- **API** (ASP.NET Core 8 + Dapper): expone los 104 procedimientos por HTTP (las 5 acciones básicas de las 19 tablas más la lógica de negocio), con autenticación JWT y permisos por rol. Se prueba desde Swagger.
 
 ## Contenido
 
@@ -223,7 +223,7 @@ Proyecto ASP.NET Core 8 en `Api/PedidosRestaurantes.Api`, con Dapper y Microsoft
 
 | Carpeta | Contenido |
 |---|---|
-| `Controllers/` | Un controller por grupo de endpoints |
+| `Controllers/` | Endpoints de negocio, y en `Crud/` un controller por tabla |
 | `Models/` | Cuerpos de las peticiones (`...Request`) y respuestas (`...Dto`) |
 | `Services/` | `JwtService` (token), `AccesoPedidos` (permisos sobre un pedido), `Roles`, `UsuarioActual` |
 | `Data/SqlExecutor.cs` | Única clase que habla con SQL Server: ejecuta un SP y devuelve el resultado |
@@ -278,6 +278,28 @@ Proyecto ASP.NET Core 8 en `Api/PedidosRestaurantes.Api`, con Dapper y Microsoft
 - Sin token, o con un token vencido o alterado: **401**.
 - Con token, pero sin el rol o sin permiso sobre ese pedido: **403**.
 - El `usuarioId` que queda en el historial y en los pagos sale del token, no del cuerpo de la petición.
+
+### Acciones básicas de todas las tablas (CRUD)
+
+Cada una de las 19 tablas tiene su controller en `Controllers/Crud/` con las 5 acciones básicas. Cada endpoint ejecuta el stored procedure correspondiente de `Queries PA/SP_<Tabla>.sql`:
+
+| Acción | Verbo y ruta | SP |
+|---|---|---|
+| Leer todas | `GET /api/<tabla>` | `sp_Obtener<Tablas>` |
+| Leer una | `GET /api/<tabla>/{id}` | `sp_Obtener<Tabla>PorId` |
+| Agregar | `POST /api/<tabla>` | `sp_Insertar<Tabla>` |
+| Actualizar | `PUT /api/<tabla>/{id}` | `sp_Actualizar<Tabla>` |
+| Eliminar | `DELETE /api/<tabla>/{id}` | `sp_Eliminar<Tabla>` |
+
+Tablas: `categoria`, `cliente`, `detallepedido`, `direccioncliente`, `entrega`, `estadopedido`, `historialestadopedido`, `metodopago`, `modalidad`, `pago`, `pedido`, `plansuscripcion`, `producto`, `productosede`, `restaurante`, `rol`, `sede`, `suscripcion` y `usuario`.
+
+- La ruta va en singular para no chocar con los endpoints de negocio, que van en plural (`/api/pedidos`, `/api/sedes`).
+- Las tablas con llave compuesta usan dos segmentos: `/api/productosede/{sedeId}/{productoId}` y `/api/detallepedido/{pedidoId}/{linea}`.
+- `HistorialEstadoPedido` no tiene actualizar ni eliminar porque es una bitácora; en su lugar tiene `GET /api/historialestadopedido/pedido/{pedidoId}`.
+- Extras: `POST /api/usuario/{id}/desbloquear` y `POST /api/auth/cambiar-contrasena` (cualquier usuario con sesión, para su propia contraseña).
+- Los endpoints CRUD son de administración: solo **AdminPlataforma**.
+
+Con esto, **los 104 stored procedures tienen un endpoint en Swagger** (95 CRUD + 11 de negocio).
 
 ### Usuarios de prueba
 
