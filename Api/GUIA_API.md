@@ -225,6 +225,26 @@ Usuarios de prueba (contraseña `Prueba123!`): `admin@pedidosrestaurantes.cr` (A
 
 ---
 
+## Endpoints CRUD (todos los stored procedures en Swagger)
+
+Cada tabla tiene su controller en `Controllers/Crud/` con un endpoint por cada SP de `Queries PA/SP_<Tabla>.sql`. La ruta es el nombre de la tabla en minúscula y singular, para no chocar con los endpoints de negocio (que van en plural):
+
+| Verbo | Ruta | SP |
+|---|---|---|
+| GET | `/api/<tabla>` | `sp_Obtener...` |
+| GET | `/api/<tabla>/{id}` | `sp_Obtener<Tabla>PorId` |
+| POST | `/api/<tabla>` | `sp_Insertar<Tabla>` |
+| PUT | `/api/<tabla>/{id}` | `sp_Actualizar<Tabla>` |
+| DELETE | `/api/<tabla>/{id}` | `sp_Eliminar<Tabla>` |
+
+Las tablas con llave compuesta usan dos segmentos: `/api/productosede/{sedeId}/{productoId}` y `/api/detallepedido/{pedidoId}/{linea}`. Además: `GET /api/historialestadopedido/pedido/{pedidoId}`, `POST /api/usuario/{usuarioId}/desbloquear` y `POST /api/auth/cambiar-contrasena` (cualquier usuario con sesión, para su propia contraseña).
+
+- Los CRUD son de administración: solo **AdminPlataforma** (`admin@pedidosrestaurantes.cr`).
+- Errores: 404 si el registro no existe (54001), 409 si ya existe o choca con una llave foránea o regla CHECK, 400 si falta un dato o falla una validación del SP.
+- Los modelos de los cuerpos están en `Models/Crud/` y se generaron a partir de los parámetros reales de cada SP.
+
+---
+
 ## Paso 7. Subirlo
 
 ```bash

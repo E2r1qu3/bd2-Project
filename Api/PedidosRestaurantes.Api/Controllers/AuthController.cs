@@ -43,6 +43,32 @@ public class AuthController : ControllerBase
         }
     }
 
+    // POST api/auth/cambiar-contrasena: cualquier usuario con sesión cambia SU propia contraseña.
+    // El UsuarioId sale del token, así nadie puede cambiar la contraseña de otro.
+    [Authorize]
+    [HttpPost("cambiar-contrasena")]
+    public async Task<IActionResult> CambiarContrasena(CambiarContrasenaRequest request)
+    {
+        try
+        {
+            await _db.QuerySingleOrDefaultAsync<dynamic>("seguridad.sp_CambiarContrasena", new
+            {
+                UsuarioId = User.UsuarioId(),
+                request.ContrasenaActual,
+                request.ContrasenaNueva
+            });
+            return Ok(new { mensaje = "Contraseña actualizada." });
+        }
+        catch (SqlException ex) when (ex.Number == 50012)
+        {
+            return BadRequest(new { error = ex.Number, mensaje = ex.Message });
+        }
+        catch (SqlException ex) when (ex.Number == 50002)
+        {
+            return BadRequest(new { error = ex.Number, mensaje = ex.Message });
+        }
+    }
+
     // POST api/auth/registro: solo administradores crean usuarios.
     //   - AdminPlataforma: cualquier usuario.
     //   - AdminRestaurante: solo administradores o empleados de su propio restaurante.
